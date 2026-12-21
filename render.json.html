@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>JSON Video Renderer — Karyawan Konten</title>
+  <style>
+    :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--acc:#2f81f7;--ok:#2ea043;--warn:#d29922}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);padding:14px}
+    .wrap{max-width:980px;margin:0 auto;display:grid;gap:12px}
+    .grid{display:grid;grid-template-columns:1fr 340px;gap:12px}
+    @media(max-width:820px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+    h1,h2{margin:0 0 8px}
+    .mut{color:var(--mut);font-size:13px}
+    textarea,input,select{width:100%;background:#0b0f14;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+    textarea{min-height:210px;resize:vertical}
+    .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    button{cursor:pointer;border:1px solid var(--line);background:#21262d;color:var(--txt);padding:9px 12px;border-radius:8px;font-weight:600;font-size:13px}
+    button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+    button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+    button.warn{border-color:var(--warn);color:#f2cc60}
+    .stage-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+    canvas{width:100%;max-width:320px;aspect-ratio:9/16;background:#000;border-radius:14px;border:1px solid var(--line)}
+    .status{font-size:12px;color:var(--mut)}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:#7ee787}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <h1>JSON Video Renderer</h1>
+          <div class="mut">Render Payload JSON Karyawan Konten jadi preview &amp; video 9:16 di browser[span_4](start_span)[span_4](end_span)</div>
+        </div>
+        <span class="pill" id="badge">Siap</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Tempel Payload JSON</h2>
+        <textarea id="jsonInput">{
+  "slot_wib": "05:00",
+  "ratio": "9:16",
+  "title": "Fakta tersembunyi di balik desain yang sering luput",
+  "script": "Hook 0-3s -> Pola/Fakta -> Contoh nyata -> CTA komentar",
+  "narration": "Mayoritas orang nggak sadar, garis kecil di tombol lift itu bukan hiasan. Desain fisik sering memprioritaskan sentuhan sebelum estetika. Tonjolan Braille dan warna kontras membantu saat gelap. Desain kecil mana yang paling sering bikin kamu sadar?",
+  "scenes": 4,
+  "yt_title": "Fakta Desain Tersembunyi",
+  "yt_desc": "Detail kecil yang menyelamatkan nyawa. #shorts",
+  "fb_caption": "Desain kecil mana yang paling sering luput? #reels"
+}</textarea>
+
+        <div class="row">
+          <button class="pri" id="btnPreview">Preview Slide</button>
+          <button class="ok" id="btnRender">Render &amp; Download .WEBM</button>
+          <button id="btnStop">Stop</button>
+          <button class="warn" id="btnCopyCmd">Salin Perintah FFmpeg</button>
+        </div>
+
+        <div class="row">
+          <div style="flex:1;min-width:140px">
+            <div class="mut">Durasi per adegan (detik)</div>
+            <input type="number" id="secPerScene" value="4" min="2" max="15" />
+          </div>
+          <div style="flex:1;min-width:140px">
+            <div class="mut">Suara TTS (Web Speech)</div>
+            <select id="useTts">
+              <option value="on" selected>Aktif (jika didukung)</option>
+              <option value="off">Matikan</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <div class="mut">Caption Cross-Post (hasil parse)</div>
+          <textarea id="captionOut" style="min-height:95px" readonly></textarea>
+        </div>
+      </div>
+
+      <div class="card stage-wrap">
+        <canvas id="cv" width="720" height="1280"></canvas>
+        <div class="status" id="status">Menunggu render...</div>
+        <a id="dlLink" style="display:none;color:#58a6ff;font-size:13px" download="karyawan-konten-9x16.webm">Unduh hasil video</a>
+      </div>
+    </div>
+  </div>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const jsonInput = document.getElementById('jsonInput');
+const captionOut = document.getElementById('captionOut');
+const statusEl = document.getElementById('status');
+const badgeEl = document.getElementById('badge');
+const dlLink = document.getElementById('dlLink');
+
+let animId = null;
+let recorder = null;
+let stopFlag = false;
+
+function parsePayload() {
+  const data = JSON.parse(jsonInput.value);
+  const title = data.title || 'Konten Tanpa Judul';
+  const slot = data.slot_wib || '05:00';
+  const ratio = data.ratio || '9:16';
+  const narration = (data.narration || '').trim();
+  const targetScenes = Math.max(1, Number(data.scenes) || 4);
+
+  let sentences = narration
+    .split(/(?<=[.!?])\s+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  if (!sentences.length) sentences = [title];
+
+  const scenes = [];
+  for (let i = 0; i < targetScenes; i++) {
+    scenes.push(sentences[i % sentences.length]);
+  }
+
+  captionOut.value = [
+    `Slot: ${slot} WIB | Ratio: ${ratio}`,
+    `YT Title: ${data.yt_title || title}`,
+    `YT Desc: ${data.yt_desc || ''}`,
+    `FB Caption: ${data.fb_caption || ''}`
+  ].join('\n');
+
+  return { title, slot, ratio, scenes, narration };
+}
+
+function wrapText(text, x, y, maxWidth, lineHeight) {
+  const words = text.split(/\s+/);
+  let line = '';
+  let curY = y;
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line, x, curY);
+      line = w;
+      curY += lineHeight;
+    } else {
+      line = test;
+    }
+  }
+  if (line) ctx.fillText(line, x, curY);
+}
+
+function drawFrame(payload, sceneIdx, progress) {
+  const w = cv.width, h = cv.height;
+  const palettes = [
+    ['#0d1117', '#1f6feb'],
+    ['#111827', '#059669'],
+    ['#18181b', '#d97706'],
+    ['#0f172a', '#7c3aed']
+  ];
+  const [c1, c2] = palettes[sceneIdx % palettes.length];
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, c1);
+  grad.addColorStop(1, c2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Safe zone header (hindari UI Shorts/Reels)
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(48, 120, w - 96, 64);
+  ctx.fillStyle = '#e6edf3';
+  ctx.font = '600 26px system-ui,sans-serif';
+  ctx.fillText(`SCENE ${sceneIdx + 1}/${payload.scenes.length} · ${payload.slot} WIB`, 72, 161);
+
+  // Title
+  ctx.fillStyle = '#93c5fd';
+  ctx.font = '700 34px system-ui,sans-serif';
+  wrapText(payload.title, 64, 300, w - 128, 46);
+
+  // Scene narration
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '600 44px system-ui,sans-serif';
+  wrapText(payload.scenes[sceneIdx], 64, 540, w - 128, 62);
+
+  // Progress bar
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.fillRect(64, h - 220, w - 128, 14);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(64, h - 220, (w - 128) * Math.min(1, progress), 14);
+}
+
+function speak(text) {
+  if (document.getElementById('useTts').value !== 'on') return;
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'id-ID';
+  window.speechSynthesis.speak(u);
+}
+
+async function runSequence(recordVideo) {
+  stopFlag = false;
+  cancelAnimationFrame(animId);
+  let payload;
+  try {
+    payload = parsePayload();
+  } catch (e) {
+    statusEl.textContent = 'JSON tidak valid: ' + e.message;
+    return;
+  }
+
+  const sec = Math.max(2, Number(document.getElementById('secPerScene').value) || 4);
+  const totalMs = payload.scenes.length * sec * 1000;
+  const start = performance.now();
+
+  let chunks = [];
+  if (recordVideo && cv.captureStream && typeof MediaRecorder !== 'undefined') {
+    const stream = cv.captureStream(30);
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+      ? 'video/webm;codecs=vp9'
+      : 'video/webm';
+    recorder = new MediaRecorder(stream, { mimeType: mime });
+    recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      dlLink.href = url;
+      dlLink.style.display = 'inline-block';
+      dlLink.textContent = 'Unduh video (.webm)';
+      badgeEl.textContent = 'Selesai';
+    };
+    recorder.start();
+    badgeEl.textContent = 'Recording';
+  } else {
+    badgeEl.textContent = 'Preview';
+  }
+
+  let lastScene = -1;
+  function tick(now) {
+    if (stopFlag) {
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
+      window.speechSynthesis?.cancel();
+      statusEl.textContent = 'Dihentikan.';
+      return;
+    }
+    const elapsed = now - start;
+    const sceneIdx = Math.min(payload.scenes.length - 1, Math.floor(elapsed / (sec * 1000)));
+    const sceneProgress = (elapsed % (sec * 1000)) / (sec * 1000);
+
+    if (sceneIdx !== lastScene) {
+      lastScene = sceneIdx;
+      speak(payload.scenes[sceneIdx]);
+    }
+
+    drawFrame(payload, sceneIdx, sceneProgress);
+    statusEl.textContent = `Adegan ${sceneIdx + 1}/${payload.scenes.length} (${Math.min(100, Math.round(elapsed / totalMs * 100))}%)`;
+
+    if (elapsed < totalMs) {
+      animId = requestAnimationFrame(tick);
+    } else {
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
+      window.speechSynthesis?.cancel();
+      statusEl.textContent = 'Render selesai.';
+    }
+  }
+  animId = requestAnimationFrame(tick);
+}
+
+document.getElementById('btnPreview').onclick = () => runSequence(false);
+document.getElementById('btnRender').onclick = () => runSequence(true);
+document.getElementById('btnStop').onclick = () => { stopFlag = true; };
+document.getElementById('btnCopyCmd').onclick = async () => {
+  const cmd = 'ffmpeg -i karyawan-konten-9x16.webm -c:v libx264 -pix_fmt yuv420p -movflags +faststart out_9x16.mp4';
+  await navigator.clipboard?.writeText(cmd);
+  statusEl.textContent = 'Perintah FFmpeg (Termux/PC) disalin.';
+};
+
+parsePayload();
+drawFrame(parsePayload(), 0, 0.2);
+</script>
+</body>
+</html>
