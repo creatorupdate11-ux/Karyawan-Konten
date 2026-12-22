@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Karyawan Konten v1.8.2</title>
+  <title>Karyawan Konten v1.8.3</title>
   <style>
     :root{
       --bg:#0b0f17;--card:#121826;--line:#243047;--txt:#e6edf3;--mut:#94a3b8;
@@ -53,7 +53,7 @@
   <div class="card">
     <div class="row" style="justify-content:space-between">
       <div>
-        <h1>Karyawan Konten v1.8.2</h1>
+        <h1>Karyawan Konten v1.8.3</h1>
         <div class="mut">Cross-Post Hub · @FaktaTersembunyi77 &amp; FB 61596127928283 · Slot 05:00 WIB · 9:16</div>
       </div>
       <div class="row">
@@ -201,7 +201,7 @@
             <input id="char_imgs" type="file" accept="image/*" multiple />
           </div>
         </div>
-        <div class="mut" id="charInfo" style="margin-top:4px">Untuk gaya cutaway 3D, karakter 2D dimatikan secara default.</div>
+        <div class="mut" id="charInfo" style="margin-top:4px">Diagram cutaway 3D aktif otomatis saat belum ada gambar/klip di-upload.</div>
 
         <div class="row" style="margin-top:8px">
           <label class="mut" style="display:flex;gap:6px;align-items:center;margin:0">
@@ -270,7 +270,7 @@
 </div>
 
 <script>
-const STORAGE_KEY = 'karyawan_konten_v182';
+const STORAGE_KEY = 'karyawan_konten_v183';
 const THEMES = {
   diagram_3d: { bgTop:'#0ea5e9', bgBottom:'#082f49', accent:'#e0f2fe', card:'rgba(8,47,73,0.78)', badge:'#0284c7', bar:'#38bdf8', grid:false },
   fakta_gelap: { bgTop:'#0d1117', bgBottom:'#1f6feb', accent:'#93c5fd', card:'rgba(13,17,23,0.72)', badge:'#1d4ed8', bar:'#38bdf8', grid:false },
@@ -282,7 +282,7 @@ const THEMES = {
 function defaultState(){
   return {
     project:'Karyawan Konten',
-    version:'1.8.2',
+    version:'1.8.3',
     title:'Cara Membangun Fondasi Jembatan di Laut',
     slot_wib:'05:00',
     ratio:'9:16',
@@ -744,6 +744,63 @@ function wrapText(ctx, text, x, y, maxW, lh){
   if(line) ctx.fillText(line, x, cy);
 }
 
+function drawCutawayFallback(ctx, cv, sc, theme, prog){
+  const w = cv.width, h = cv.height;
+  const seaY = h * 0.44;
+  const bedY = h * 0.72;
+  const subj = (sc.visual?.subject || '').toLowerCase();
+  const pulse = 0.5 + 0.5 * Math.sin(prog * Math.PI * 6);
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(224,242,254,0.65)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  for(let x=0; x<=w; x+=36){
+    const y = seaY + Math.sin(x*0.015 + prog*12) * 10;
+    if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(15,23,42,0.72)';
+  ctx.fillRect(0, bedY, w, h - bedY);
+  ctx.strokeStyle = theme.accent;
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, bedY); ctx.lineTo(w, bedY); ctx.stroke();
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(w*0.28, seaY - 120, 90, bedY - seaY + 180);
+  ctx.fillRect(w*0.63, seaY - 120, 90, bedY - seaY + 180);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(w*0.20, seaY - 165, w*0.60, 56);
+
+  if(subj.includes('sonar')){
+    ctx.strokeStyle = `rgba(56,189,248,${0.35 + pulse*0.55})`;
+    ctx.lineWidth = 5;
+    for(let r=1; r<=3; r++){
+      ctx.beginPath();
+      ctx.arc(w*0.5, seaY + 40, r*75 + pulse*25, 0.25*Math.PI, 0.75*Math.PI);
+      ctx.stroke();
+    }
+  } else if(subj.includes('cofferdam') || subj.includes('turap')){
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(w*0.24, seaY - 20, w*0.52, bedY - seaY + 90);
+  } else if(subj.includes('tremie') || subj.includes('beton')){
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(w*0.48, seaY - 80, 44, bedY - seaY + 40);
+    ctx.fillStyle = `rgba(250,204,21,${0.5 + pulse*0.4})`;
+    ctx.beginPath(); ctx.arc(w*0.5, bedY - 10, 48 + pulse*18, 0, Math.PI*2); ctx.fill();
+  } else if(subj.includes('pompa')){
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(w*0.42, seaY - 50, 236, 48);
+  } else if(subj.includes('listrik') || subj.includes('turbin')){
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(w*0.5, seaY + 50, 95, 0, Math.PI*2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawScene(idx, prog){
   const cv = document.getElementById('cv');
   const ctx = cv.getContext('2d');
@@ -759,6 +816,10 @@ function drawScene(idx, prog){
 
   const clip = sceneClips[idx % scenes.length];
   const img = sceneImages[idx % scenes.length];
+  if(!clip && !img){
+    drawCutawayFallback(ctx, cv, sc, theme, prog);
+  }
+
   ctx.save();
   ctx.translate(cv.width/2 + m.tx, cv.height/2 + m.ty);
   ctx.rotate(m.rot); ctx.scale(m.scale, m.scale);
