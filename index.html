@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Karyawan Konten v1.7.0</title>
+  <title>Karyawan Konten v1.8.0</title>
   <style>
     :root{
       --bg:#0b0f17;--card:#121826;--line:#243047;--txt:#e6edf3;--mut:#94a3b8;
@@ -51,7 +51,7 @@
   <div class="card">
     <div class="row" style="justify-content:space-between">
       <div>
-        <h1>Karyawan Konten v1.7.0</h1>
+        <h1>Karyawan Konten v1.8.0</h1>
         <div class="mut">Cross-Post Hub · @FaktaTersembunyi77 &amp; FB 61596127928283 · Slot 05:00 WIB · 9:16</div>
       </div>
       <span class="pill" id="badgeStatus">Siap</span>
@@ -72,7 +72,7 @@
       <div><label class="mut">Judul</label><input id="title" /></div>
       <div><label class="mut">Slot WIB</label><input id="slot_wib" /></div>
       <div><label class="mut">Rasio</label><input id="ratio" /></div>
-      <div><label class="mut">Jumlah Adegan</label><input id="scene_count" type="number" min="1" max="12" /></div>
+      <div><label class="mut">Jumlah Adegan</label><input id="scene_count" type="number" min="1" max="16" /></div>
     </div>
     <div class="grid2" style="margin-top:8px">
       <div><label class="mut">YouTube Shorts</label><input id="yt_handle" /></div>
@@ -89,7 +89,7 @@
     <textarea id="narration"></textarea>
     <div class="row" style="margin-top:8px">
       <button class="primary" id="btnBuildScenes">Pecah Narasi ke Adegan JSON</button>
-      <span class="mut">Otomatis memetakan subjek (sungai, gunung, kota, pasar, rumah, orang) &amp; pose.</span>
+      <span class="mut">Otomatis membuat label teknis &amp; memetakan subjek visual.</span>
     </div>
   </div>
 
@@ -138,7 +138,7 @@
 
   <!-- 4. ADEGAN & MOTION 2D -->
   <div class="card panel" data-panel="4">
-    <h2 style="margin:0 0 8px;font-size:16px">4. Adegan, Tema 2D, Motion 2D &amp; Karakter</h2>
+    <h2 style="margin:0 0 8px;font-size:16px">4. Adegan, Tema 2D, Motion 2D &amp; Klip/Karakter</h2>
     <div class="stage">
       <div>
         <canvas id="cv" width="1080" height="1920"></canvas>
@@ -154,6 +154,7 @@
           <div>
             <label class="mut">Tema 2D</label>
             <select id="theme_id">
+              <option value="diagram_3d">Diagram 3D Cutaway (Laut)</option>
               <option value="fakta_gelap">Fakta Gelap (Cyan)</option>
               <option value="arsip_kertas">Arsip / Sejarah (Emas)</option>
               <option value="tech_grid">Sains / Tech Grid</option>
@@ -176,24 +177,28 @@
           </div>
         </div>
 
-        <div class="grid2" style="margin-top:8px">
+        <div class="grid3" style="margin-top:8px">
           <div>
-            <label class="mut">Upload Gambar Adegan (berurutan SC-01..)</label>
+            <label class="mut">Upload Gambar Adegan (SC-01..)</label>
             <input id="scene_imgs" type="file" accept="image/*" multiple />
           </div>
           <div>
-            <label class="mut">Upload Sprite Karakter 2D (idle, talk, point, shock)</label>
+            <label class="mut">Upload Klip 3D/Motion (SC-01..)</label>
+            <input id="scene_clips" type="file" accept="video/*" multiple />
+          </div>
+          <div>
+            <label class="mut">Sprite Karakter 2D (opsional)</label>
             <input id="char_imgs" type="file" accept="image/*" multiple />
-            <div class="mut" id="charInfo" style="margin-top:4px">Nama file: idle.png, talk.png, point.png, shock.png</div>
           </div>
         </div>
+        <div class="mut" id="charInfo" style="margin-top:4px">Untuk gaya cutaway 3D, karakter 2D dimatikan secara default.</div>
 
         <div class="row" style="margin-top:8px">
           <label class="mut" style="display:flex;gap:6px;align-items:center;margin:0">
-            <input id="char_enabled" type="checkbox" checked style="width:auto" /> Aktifkan Karakter 2D
+            <input id="char_enabled" type="checkbox" style="width:auto" /> Aktifkan Karakter 2D
           </label>
           <label class="mut" style="display:flex;gap:6px;align-items:center;margin:0">
-            <input id="char_audio_react" type="checkbox" checked style="width:auto" /> Audio-Reactive (Lip/Scale)
+            <input id="char_audio_react" type="checkbox" checked style="width:auto" /> Audio-Reactive
           </label>
         </div>
 
@@ -230,475 +235,7 @@
 </div>
 
 <script>
-const STORAGE_KEY = 'karyawan_konten_v170';
+const STORAGE_KEY = 'karyawan_konten_v180';
 const THEMES = {
-  fakta_gelap: { bgTop:'#0d1117', bgBottom:'#1f6feb', accent:'#93c5fd', card:'rgba(13,17,23,0.72)', bar:'#38bdf8', grid:false },
-  arsip_kertas: { bgTop:'#1b1712', bgBottom:'#5c4033', accent:'#f2cc60', card:'rgba(27,23,18,0.76)', bar:'#eab308', grid:false },
-  tech_grid: { bgTop:'#070b14', bgBottom:'#0e7490', accent:'#67e8f9', card:'rgba(7,11,20,0.74)', bar:'#22d3ee', grid:true },
-  calm_editorial: { bgTop:'#111827', bgBottom:'#065f46', accent:'#6ee7b7', card:'rgba(17,24,39,0.70)', bar:'#34d399', grid:false }
-};
-
-function defaultState(){
-  return {
-    project:'Karyawan Konten',
-    version:'1.7.0',
-    title:'Rahasia Kota Tua di Tepi Sungai',
-    slot_wib:'05:00',
-    ratio:'9:16',
-    yt_handle:'@FaktaTersembunyi77',
-    fb_page_id:'61596127928283',
-    theme_id:'fakta_gelap',
-    motion_2d:'zoom_in',
-    sec_per_scene:8,
-    char_enabled:true,
-    char_audio_react:true,
-    hook:'Kota ini dulu cuma desa kecil di tepi sungai—tapi ada satu aturan rahasia.',
-    narration:'Sungai jadi jalur utama. Di balik gunung, jalur dagang mulai ramai. Pasar dan rumah tumbuh mengelilingi kota. Warga menjaga satu tradisi lama sampai hari ini.',
-    voice_profile:'uploaded_first',
-    voice_id:'',
-    tts_endpoint:'',
-    audio_duration_sec:0,
-    audio_filename:'',
-    publish_webhook:'',
-    caption:'Fakta tersembunyi pagi ini (05:00 WIB) untuk @FaktaTersembunyi77 & FB 61596127928283. #fakta #sejarah #shorts',
-    scenes:[
-      { id:'SC-01', sec:8, narration:'Kota ini dulu cuma desa kecil di tepi sungai.', visual:{ kind:'location', subject:'sungai', prompt:'comic ink 9:16 river at dawn, safe zone' }, motion_2d:{ preset:'pan_lr', intensity:0.08 }, character:{ enabled:true, pose:'point', anchor:'bottom_left' } },
-      { id:'SC-02', sec:8, narration:'Di balik gunung, jalur dagangnya mulai ramai.', visual:{ kind:'location', subject:'gunung', prompt:'comic ink 9:16 mountain pass, dramatic light' }, motion_2d:{ preset:'zoom_in', intensity:0.10 }, character:{ enabled:false, pose:'idle', anchor:'bottom_right' } },
-      { id:'SC-03', sec:8, narration:'Pasar dan rumah tumbuh mengelilingi pusat kota.', visual:{ kind:'scene_mix', subject:'pasar_rumah_kota', prompt:'comic ink 9:16 bustling market, houses, city' }, motion_2d:{ preset:'float_y', intensity:0.06 }, character:{ enabled:true, pose:'talk', anchor:'bottom_right' } },
-      { id:'SC-04', sec:8, narration:'Warga menjaga satu tradisi lama sampai hari ini.', visual:{ kind:'person', subject:'orang', prompt:'comic ink 9:16 residents in morning light' }, motion_2d:{ preset:'zoom_out', intensity:0.08 }, character:{ enabled:true, pose:'shock', anchor:'bottom_right' } }
-    ]
-  };
-}
-
-let state = loadState();
-const sceneImages = {};
-const charSprites = {};
-let audioCtx, analyser, audioData, animId, recorder, recChunks = [];
-
-function loadState(){
-  try{
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if(!raw) return defaultState();
-    return Object.assign(defaultState(), JSON.parse(raw));
-  }catch{
-    return defaultState();
-  }
-}
-
-function saveState(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch{}
-}
-
-function inferSubjectAndPose(text, idx, total){
-  const t = text.toLowerCase();
-  let subject = 'kota', kind = 'location';
-  if(t.includes('sungai') || t.includes('laut')) subject = 'sungai';
-  else if(t.includes('gunung') || t.includes('bukit')) subject = 'gunung';
-  else if(t.includes('pasar') || t.includes('rumah')) { subject = 'pasar_rumah'; kind = 'scene_mix'; }
-  else if(t.includes('orang') || t.includes('warga') || t.includes('tokoh')) { subject = 'orang'; kind = 'person'; }
-
-  const motions = ['pan_lr','zoom_in','float_y','zoom_out','pan_rl'];
-  let pose = 'talk';
-  if(idx === 0) pose = 'point';
-  else if(idx === total - 1) pose = 'shock';
-
-  return {
-    id: `SC-${String(idx+1).padStart(2,'0')}`,
-    sec: Number(state.sec_per_scene) || 8,
-    narration: text,
-    visual: { kind, subject, prompt: `comic ink 9:16 ${subject}, safe zone top and bottom` },
-    motion_2d: { preset: motions[idx % motions.length], intensity: 0.08 },
-    character: { enabled: subject !== 'gunung', pose, anchor: idx % 2 === 0 ? 'bottom_left' : 'bottom_right' }
-  };
-}
-
-function syncUI(){
-  const ids = ['title','slot_wib','ratio','yt_handle','fb_page_id','hook','narration','voice_profile','voice_id','tts_endpoint','sec_per_scene','theme_id','motion_2d','publish_webhook','caption'];
-  ids.forEach(id => { const el = document.getElementById(id); if(el) el.value = state[id] ?? ''; });
-  document.getElementById('scene_count').value = state.scenes.length;
-  document.getElementById('char_enabled').checked = !!state.char_enabled;
-  document.getElementById('char_audio_react').checked = !!state.char_audio_react;
-  document.getElementById('jsonBox').value = JSON.stringify(state, null, 2);
-  renderSceneList();
-  drawScene(0, 0.2);
-}
-
-function renderSceneList(){
-  const box = document.getElementById('sceneList');
-  box.innerHTML = '';
-  state.scenes.forEach((sc, i) => {
-    const div = document.createElement('div');
-    div.className = 'scene-item';
-    div.innerHTML = `
-      <div class="row" style="justify-content:space-between">
-        <strong>${sc.id}</strong>
-        <span class="mut">${sc.visual.subject} · ${sc.motion_2d.preset} · pose: ${sc.character.pose}</span>
-      </div>
-      <div class="grid3" style="margin-top:6px">
-        <input data-i="${i}" data-f="subject" value="${sc.visual.subject}" placeholder="subjek" />
-        <select data-i="${i}" data-f="motion">
-          ${['zoom_in','zoom_out','pan_lr','pan_rl','float_y'].map(m=>`<option value="${m}" ${sc.motion_2d.preset===m?'selected':''}>${m}</option>`).join('')}
-        </select>
-        <select data-i="${i}" data-f="pose">
-          ${['idle','talk','point','shock'].map(p=>`<option value="${p}" ${sc.character.pose===p?'selected':''}>${p}</option>`).join('')}
-        </select>
-      </div>
-      <input data-i="${i}" data-f="narration" value="${sc.narration.replace(/"/g,'&quot;')}" style="margin-top:6px" />
-    `;
-    box.appendChild(div);
-  });
-}
-
-function bindInputs(){
-  document.querySelectorAll('.tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
-      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-      btn.classList.add('active');
-      document.querySelector(`.panel[data-panel="${btn.dataset.tab}"]`).classList.add('active');
-    });
-  });
-
-  const ids = ['title','slot_wib','ratio','yt_handle','fb_page_id','hook','narration','voice_profile','voice_id','tts_endpoint','sec_per_scene','theme_id','motion_2d','publish_webhook','caption'];
-  ids.forEach(id => {
-    const el = document.getElementById(id);
-    el.addEventListener('input', () => {
-      state[id] = id === 'sec_per_scene' ? Math.max(2, Number(el.value)||8) : el.value;
-      if(id === 'motion_2d'){
-        state.scenes.forEach(s => s.motion_2d.preset = state.motion_2d);
-        renderSceneList();
-      }
-      saveState();
-      document.getElementById('jsonBox').value = JSON.stringify(state, null, 2);
-      drawScene(0, 0.25);
-    });
-  });
-
-  document.getElementById('char_enabled').addEventListener('change', e => { state.char_enabled = e.target.checked; saveState(); drawScene(0,0.25); });
-  document.getElementById('char_audio_react').addEventListener('change', e => { state.char_audio_react = e.target.checked; saveState(); });
-
-  document.getElementById('scene_count').addEventListener('change', e => {
-    const n = Math.max(1, Math.min(12, Number(e.target.value)||4));
-    while(state.scenes.length < n) state.scenes.push(inferSubjectAndPose('Adegan lanjutan cerita.', state.scenes.length, n));
-    if(state.scenes.length > n) state.scenes.length = n;
-    saveState(); syncUI();
-  });
-
-  document.getElementById('sceneList').addEventListener('input', e => {
-    const i = Number(e.target.dataset.i);
-    const f = e.target.dataset.f;
-    if(Number.isNaN(i) || !state.scenes[i]) return;
-    if(f === 'subject') state.scenes[i].visual.subject = e.target.value;
-    if(f === 'motion') state.scenes[i].motion_2d.preset = e.target.value;
-    if(f === 'pose') state.scenes[i].character.pose = e.target.value;
-    if(f === 'narration') state.scenes[i].narration = e.target.value;
-    saveState();
-    document.getElementById('jsonBox').value = JSON.stringify(state, null, 2);
-    drawScene(i, 0.4);
-  });
-
-  document.getElementById('btnBuildScenes').addEventListener('click', () => {
-    const parts = state.narration.split(/[.!?\n]+/).map(s=>s.trim()).filter(Boolean);
-    const list = parts.length ? parts : [state.hook || 'Adegan 1'];
-    state.scenes = list.map((txt, i) => inferSubjectAndPose(txt, i, list.length));
-    saveState(); syncUI();
-    document.querySelector('.tab[data-tab="4"]').click();
-  });
-
-  // Upload rekaman audio
-  document.getElementById('voice_file').addEventListener('change', e => {
-    const file = e.target.files?.[0];
-    if(!file) return;
-    const audio = document.getElementById('ttsAudio');
-    audio.src = URL.createObjectURL(file);
-    audio.style.display = 'block';
-    state.audio_filename = file.name;
-    audio.onloadedmetadata = () => {
-      state.audio_duration_sec = Math.round(audio.duration);
-      const n = Math.max(1, state.scenes.length);
-      const per = Math.max(2, Math.round(audio.duration / n));
-      state.sec_per_scene = per;
-      state.scenes.forEach(s => s.sec = per);
-      document.getElementById('audioDurInfo').textContent = `${file.name} · ${state.audio_duration_sec}s · ~${per}s/adegan`;
-      saveState(); syncUI();
-    };
-  });
-
-  document.getElementById('voice_sample').addEventListener('change', e => {
-    const f = e.target.files?.[0];
-    document.getElementById('sampleInfo').textContent = f ? `Sampel: ${f.name}` : 'Tidak ada sampel.';
-  });
-
-  document.getElementById('btnSyncSec').addEventListener('click', () => {
-    const dur = Number(state.audio_duration_sec) || 0;
-    if(!dur) return alert('Upload rekaman audio dulu.');
-    const per = Math.max(2, Math.round(dur / Math.max(1, state.scenes.length)));
-    state.sec_per_scene = per;
-    state.scenes.forEach(s => s.sec = per);
-    saveState(); syncUI();
-  });
-
-  // TTS Browser
-  document.getElementById('btnPlayTts').addEventListener('click', () => {
-    const audio = document.getElementById('ttsAudio');
-    if(state.voice_profile === 'uploaded_first' && audio.src){
-      initAudioReactive(audio);
-      audio.play();
-      return;
-    }
-    if(!('speechSynthesis' in window)) return alert('Browser tidak mendukung Web Speech TTS.');
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(`${state.hook}. ${state.narration}`);
-    u.lang = 'id-ID';
-    window.speechSynthesis.speak(u);
-  });
-  document.getElementById('btnStopTts').addEventListener('click', () => {
-    window.speechSynthesis?.cancel();
-    const audio = document.getElementById('ttsAudio');
-    audio.pause();
-  });
-
-  // Upload gambar adegan
-  document.getElementById('scene_imgs').addEventListener('change', e => {
-    Array.from(e.target.files || []).forEach((file, i) => {
-      const img = new Image();
-      img.onload = () => { sceneImages[i] = img; if(i===0) drawScene(0,0.3); };
-      img.src = URL.createObjectURL(file);
-    });
-  });
-
-  // Upload sprite karakter 2D
-  document.getElementById('char_imgs').addEventListener('change', e => {
-    const files = Array.from(e.target.files || []);
-    const keys = ['idle','talk','point','shock'];
-    files.forEach((file, i) => {
-      const base = file.name.toLowerCase().replace(/\.(png|jpg|jpeg|webp)$/,'');
-      const key = keys.find(k => base.includes(k)) || keys[i % keys.length];
-      const img = new Image();
-      img.onload = () => { charSprites[key] = img; drawScene(0,0.3); };
-      img.src = URL.createObjectURL(file);
-    });
-    document.getElementById('charInfo').textContent = `Termuat: ${files.map(f=>f.name).join(', ')}`;
-  });
-
-  // Preview & Record
-  document.getElementById('btnPreview').addEventListener('click', () => playTimeline(false));
-  document.getElementById('btnRecord').addEventListener('click', () => playTimeline(true));
-  document.getElementById('btnStopRec').addEventListener('click', stopTimeline);
-
-  // JSON Box edit
-  document.getElementById('jsonBox').addEventListener('change', e => {
-    try{
-      state = Object.assign(defaultState(), JSON.parse(e.target.value));
-      saveState(); syncUI();
-    }catch{ alert('JSON tidak valid.'); }
-  });
-
-  document.getElementById('btnCopyJson').addEventListener('click', () => {
-    navigator.clipboard?.writeText(document.getElementById('jsonBox').value);
-    document.getElementById('badgeStatus').textContent = 'Tersalin';
-  });
-
-  document.getElementById('btnResetSeed').addEventListener('click', () => {
-    localStorage.removeItem(STORAGE_KEY);
-    state = defaultState();
-    saveState(); syncUI();
-  });
-
-  document.getElementById('btnDownloadJson').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'payload.json';
-    a.click();
-  });
-
-  document.getElementById('btnSendWebhook').addEventListener('click', async () => {
-    const url = state.publish_webhook.trim();
-    if(!url) return alert('Isi Webhook Publish dulu.');
-    const st = document.getElementById('pubStatus');
-    st.textContent = 'Mengirim...';
-    try{
-      const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state) });
-      st.textContent = `Terkirim (HTTP ${res.status})`;
-    }catch(err){
-      st.textContent = `Gagal kirim (cek CORS/URL): ${err.message}`;
-    }
-  });
-}
-
-function initAudioReactive(audioEl){
-  if(!audioEl || audioCtx) return;
-  try{
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = audioCtx.createMediaElementSource(audioEl);
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 256;
-    src.connect(analyser);
-    analyser.connect(audioCtx.destination);
-    audioData = new Uint8Array(analyser.frequencyBinCount);
-  }catch{}
-}
-
-function getAudioLevel(){
-  if(!analyser || !audioData || !state.char_audio_react) return 0;
-  analyser.getByteFrequencyData(audioData);
-  let sum = 0;
-  for(let i=0;i<audioData.length;i++) sum += audioData[i];
-  return Math.min(1, (sum / audioData.length) / 90);
-}
-
-function computeMotion(preset, prog, dir=1){
-  const e = prog * prog * (3 - 2 * prog);
-  if(preset === 'zoom_out') return { scale: 1.12 - 0.12*e, tx:0, ty:0, rot:0 };
-  if(preset === 'pan_lr') return { scale: 1.14, tx: (-60 + 120*e)*dir, ty:0, rot:0 };
-  if(preset === 'pan_rl') return { scale: 1.14, tx: (60 - 120*e)*dir, ty:0, rot:0 };
-  if(preset === 'float_y') return { scale: 1.06, tx:0, ty: 32 - 64*Math.sin(Math.PI*e), rot:0 };
-  return { scale: 1 + 0.10*e, tx:0, ty:0, rot: 0.015*dir*(e-0.5) };
-}
-
-function wrapText(ctx, text, x, y, maxW, lh){
-  const words = String(text||'').split(/\s+/);
-  let line = '', cy = y;
-  for(const w of words){
-    const test = line ? line + ' ' + w : w;
-    if(ctx.measureText(test).width > maxW && line){
-      ctx.fillText(line, x, cy);
-      line = w; cy += lh;
-    } else line = test;
-  }
-  if(line) ctx.fillText(line, x, cy);
-}
-
-function drawScene(idx, prog){
-  const cv = document.getElementById('cv');
-  const ctx = cv.getContext('2d');
-  const scenes = state.scenes.length ? state.scenes : [defaultState().scenes[0]];
-  const sc = scenes[idx % scenes.length];
-  const theme = THEMES[state.theme_id] || THEMES.fakta_gelap;
-  const dir = (idx % 2 === 0) ? 1 : -1;
-  const m = computeMotion(sc.motion_2d?.preset || state.motion_2d, prog, dir);
-
-  // Layer 0: Base
-  const g = ctx.createLinearGradient(0,0,cv.width,cv.height);
-  g.addColorStop(0, theme.bgTop); g.addColorStop(1, theme.bgBottom);
-  ctx.fillStyle = g;
-  ctx.fillRect(0,0,cv.width,cv.height);
-
-  // Layer 1: Gambar Adegan + Motion 2D
-  const img = sceneImages[idx % scenes.length];
-  if(img){
-    ctx.save();
-    ctx.translate(cv.width/2 + m.tx, cv.height/2 + m.ty);
-    ctx.rotate(m.rot);
-    ctx.scale(m.scale, m.scale);
-    const ratio = Math.max(cv.width/img.width, cv.height/img.height);
-    const dw = img.width*ratio, dh = img.height*ratio;
-    ctx.globalAlpha = 0.55;
-    ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
-    ctx.restore();
-  }
-
-  // Layer 2: Overlay (grid / vignette)
-  if(theme.grid){
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-    ctx.lineWidth = 2;
-    for(let x=0;x<cv.width;x+=90){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,cv.height); ctx.stroke(); }
-    for(let y=0;y<cv.height;y+=90){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(cv.width,y); ctx.stroke(); }
-    ctx.restore();
-  }
-
-  // Layer 3: Karakter 2D
-  if(state.char_enabled && sc.character?.enabled){
-    const level = getAudioLevel();
-    const poseKey = (level > 0.25 && charSprites.talk) ? 'talk' : (charSprites[sc.character.pose] ? sc.character.pose : 'idle');
-    const sprite = charSprites[poseKey] || charSprites.idle;
-    if(sprite){
-      const breath = Math.sin(prog * Math.PI * 4) * 8;
-      const scaleTalk = 1 + level * 0.03;
-      const w = 340 * scaleTalk;
-      const h = (sprite.height / sprite.width) * w;
-      const x = sc.character.anchor === 'bottom_left' ? 56 : (cv.width - w - 56);
-      const y = cv.height - h - 290 + breath;
-      ctx.save();
-      ctx.drawImage(sprite, x, y, w, h);
-      ctx.restore();
-    }
-  }
-
-  // Layer 4: Safe Zone Text & Progress
-  ctx.fillStyle = theme.card;
-  ctx.fillRect(48, 120, cv.width-96, 68);
-  ctx.fillStyle = '#fff'; ctx.font = '700 28px system-ui,sans-serif';
-  ctx.fillText(`${sc.id} · ${sc.visual.subject.toUpperCase()} · ${state.slot_wib} WIB`, 72, 164);
-
-  ctx.fillStyle = theme.accent; ctx.font = '700 38px system-ui,sans-serif';
-  wrapText(ctx, state.title, 64, 300, cv.width-128, 50);
-
-  ctx.fillStyle = theme.card;
-  ctx.fillRect(48, 510, cv.width-96, 360);
-  ctx.fillStyle = '#fff'; ctx.font = '600 44px system-ui,sans-serif';
-  wrapText(ctx, sc.narration, 76, 580, cv.width-152, 62);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
-  ctx.fillRect(64, cv.height-220, cv.width-128, 16);
-  ctx.fillStyle = theme.bar;
-  ctx.fillRect(64, cv.height-220, (cv.width-128)*Math.min(1,prog), 16);
-}
-
-function playTimeline(record){
-  stopTimeline();
-  const cv = document.getElementById('cv');
-  const audio = document.getElementById('ttsAudio');
-  const st = document.getElementById('renderStatus');
-
-  if(record && 'MediaRecorder' in window){
-    const stream = cv.captureStream(30);
-    recChunks = [];
-    recorder = new MediaRecorder(stream, { mimeType:'video/webm' });
-    recorder.ondataavailable = e => { if(e.data.size) recChunks.push(e.data); };
-    recorder.onstop = () => {
-      const blob = new Blob(recChunks, { type:'video/webm' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'karyawan-konten-9x16.webm';
-      a.click();
-      st.textContent = 'Selesai merekam .webm';
-    };
-    recorder.start();
-  }
-
-  if(audio.src){ initAudioReactive(audio); audio.currentTime = 0; audio.play().catch(()=>{}); }
-
-  const scenes = state.scenes.length ? state.scenes : [defaultState().scenes[0]];
-  const start = performance.now();
-  const totalMs = scenes.reduce((acc, s) => acc + (Number(s.sec)||Number(state.sec_per_scene)||8)*1000, 0);
-
-  function frame(now){
-    const elapsed = now - start;
-    if(elapsed >= totalMs){ stopTimeline(); return; }
-    let acc = 0, idx = 0, prog = 0;
-    for(let i=0;i<scenes.length;i++){
-      const dur = (Number(scenes[i].sec)||Number(state.sec_per_scene)||8)*1000;
-      if(elapsed <= acc + dur){ idx = i; prog = (elapsed - acc)/dur; break; }
-      acc += dur;
-    }
-    drawScene(idx, prog);
-    st.textContent = `${record?'Merekam':'Preview'} ${scenes[idx].id} (${Math.round(elapsed/1000)}s / ${Math.round(totalMs/1000)}s)`;
-    animId = requestAnimationFrame(frame);
-  }
-  animId = requestAnimationFrame(frame);
-}
-
-function stopTimeline(){
-  if(animId) cancelAnimationFrame(animId);
-  animId = null;
-  if(recorder && recorder.state !== 'inactive') recorder.stop();
-}
-
-bindInputs();
-syncUI();
-</script>
-</body>
-</html>
+  diagram_3d: { bgTop:'#0ea5e9', bgBottom:'#082f49', accent:'#e0f2fe', card:'rgba(8,47,73,0.78)', badge:'#0284c7', bar:'#38bdf8', grid:false },
+  fakta_gelap: { bgTop:'#0d1117', bgBottom:'#1f6feb', accent:'#93c5fd', card:'rgba(13,17,2
