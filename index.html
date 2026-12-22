@@ -1,20 +1,265 @@
-<div class="grid2" style="margin-bottom:8px">
-  <div>
-    <label class="mut">URL YouTube Studio (Target Channel)</label>
-    <input id="yt_studio_url" placeholder="https://studio.youtube.com/channel/..." />
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Karyawan Konten v1.8.1</title>
+  <style>
+    :root{
+      --bg:#0b0f17;--card:#121826;--line:#243047;--txt:#e6edf3;--mut:#94a3b8;
+      --acc:#3b82f6;--acc2:#22c55e;--warn:#f59e0b;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    .wrap{max-width:980px;margin:0 auto;padding:14px;display:grid;gap:12px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+    h1{margin:0 0 4px;font-size:20px}
+    .mut{color:var(--mut);font-size:12px}
+    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .tab{background:#192234;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer;font-weight:600}
+    .tab.active{background:var(--acc);border-color:var(--acc);color:#fff}
+    .panel{display:none}.panel.active{display:block}
+    .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+    .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+    label{display:block;margin-bottom:4px}
+    input,select,textarea{
+      width:100%;background:#0c111b;color:var(--txt);border:1px solid var(--line);
+      border-radius:8px;padding:9px 10px;font:inherit
+    }
+    textarea{min-height:110px;resize:vertical}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+    button{
+      background:#1d2940;color:var(--txt);border:1px solid var(--line);
+      border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600
+    }
+    button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+    button.ok{background:#14532d;border-color:var(--acc2);color:#dcfce7}
+    button.warn{background:#451a03;border-color:var(--warn);color:#fde68a}
+    .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#16324f;color:#93c5fd}
+    .pill.ok{background:#14532d;color:#bbf7d0}
+    .scene-list{display:grid;gap:8px;margin-top:10px}
+    .scene-item{border:1px solid var(--line);border-radius:10px;padding:10px;background:#0e1420}
+    .stage{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:12px;align-items:start}
+    @media (max-width:760px){.stage{grid-template-columns:1fr}}
+    canvas{width:100%;max-width:320px;aspect-ratio:9/16;border-radius:12px;border:1px solid var(--line);background:#000;display:block;margin:0 auto}
+    audio{width:100%;margin-top:8px;display:none}
+    .status{margin-top:8px;font-size:12px;color:#93c5fd;min-height:18px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <h1>Karyawan Konten v1.8.1</h1>
+        <div class="mut">Cross-Post Hub · @FaktaTersembunyi77 &amp; FB 61596127928283 · Slot 05:00 WIB · 9:16</div>
+      </div>
+      <span class="pill" id="badgeStatus">Siap</span>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="1">1. Ide</button>
+      <button class="tab" data-tab="2">2. Naskah</button>
+      <button class="tab" data-tab="3">3. Narasi &amp; Audio</button>
+      <button class="tab" data-tab="4">4. Adegan &amp; Motion 2D</button>
+      <button class="tab" data-tab="5">5. Automation &amp; Publish</button>
+    </div>
   </div>
-  <div>
-    <label class="mut">URL Meta Business Suite (Fanpage)</label>
-    <input id="meta_suite_url" placeholder="https://business.facebook.com/latest/home?asset_id=61596127928283" />
+
+  <!-- 1. IDE -->
+  <div class="card panel active" data-panel="1">
+    <h2 style="margin:0 0 8px;font-size:16px">1. Ide</h2>
+    <div class="grid2">
+      <div><label class="mut">Judul</label><input id="title" /></div>
+      <div><label class="mut">Slot WIB</label><input id="slot_wib" /></div>
+      <div><label class="mut">Rasio</label><input id="ratio" /></div>
+      <div><label class="mut">Jumlah Adegan</label><input id="scene_count" type="number" min="1" max="16" /></div>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <div><label class="mut">YouTube Shorts</label><input id="yt_handle" /></div>
+      <div><label class="mut">Facebook Fanpage ID</label><input id="fb_page_id" /></div>
+    </div>
+  </div>
+
+  <!-- 2. NASKAH -->
+  <div class="card panel" data-panel="2">
+    <h2 style="margin:0 0 8px;font-size:16px">2. Naskah</h2>
+    <label class="mut">Hook (3 detik pertama)</label>
+    <input id="hook" style="margin-bottom:8px" />
+    <label class="mut">Draft Narasi / Script</label>
+    <textarea id="narration"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="primary" id="btnBuildScenes">Pecah Narasi ke Adegan JSON</button>
+      <span class="mut">Otomatis membuat label teknis &amp; memetakan subjek visual.</span>
+    </div>
+  </div>
+
+  <!-- 3. NARASI & AUDIO -->
+  <div class="card panel" data-panel="3">
+    <h2 style="margin:0 0 8px;font-size:16px">3. Narasi, Clone Preset &amp; Upload Audio</h2>
+    <div class="grid3">
+      <div>
+        <label class="mut">Pilihan Suara / Clone</label>
+        <select id="voice_profile">
+          <option value="uploaded_first">Rekaman Sendiri (Prioritas)</option>
+          <option value="id_default">Default ID (Web Speech)</option>
+          <option value="clone_narator_a">Clone A — Narator Tenang</option>
+          <option value="clone_host_b">Clone B — Hook Cepat</option>
+          <option value="custom">Custom Voice ID</option>
+        </select>
+      </div>
+      <div>
+        <label class="mut">Voice ID / Model Clone</label>
+        <input id="voice_id" placeholder="mis. voice_123" />
+      </div>
+      <div>
+        <label class="mut">Endpoint TTS / Webhook (opsional)</label>
+        <input id="tts_endpoint" placeholder="https://.../tts" />
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <div>
+        <label class="mut">Upload Rekaman Audio (.mp3 / .m4a / .wav)</label>
+        <input id="voice_file" type="file" accept="audio/*" />
+        <div class="mut" id="audioDurInfo" style="margin-top:4px">Belum ada rekaman dipilih.</div>
+      </div>
+      <div>
+        <label class="mut">Sampel Referensi Clone (opsional)</label>
+        <input id="voice_sample" type="file" accept="audio/*" />
+        <div class="mut" id="sampleInfo" style="margin-top:4px">Tidak ada sampel.</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="btnPlayTts">Putar TTS Browser</button>
+      <button id="btnStopTts">Stop</button>
+      <button id="btnSyncSec">Sinkronkan Durasi Adegan ke Audio</button>
+    </div>
+    <audio id="ttsAudio" controls></audio>
+  </div>
+
+  <!-- 4. ADEGAN & MOTION 2D -->
+  <div class="card panel" data-panel="4">
+    <h2 style="margin:0 0 8px;font-size:16px">4. Adegan, Tema 2D, Motion 2D &amp; Klip/Karakter</h2>
+    <div class="stage">
+      <div>
+        <canvas id="cv" width="1080" height="1920"></canvas>
+        <div class="row" style="margin-top:8px;justify-content:center">
+          <button class="ok" id="btnPreview">Preview</button>
+          <button class="primary" id="btnRecord">Rekam .webm</button>
+          <button id="btnStopRec">Stop</button>
+        </div>
+        <div class="status" id="renderStatus"></div>
+      </div>
+      <div>
+        <div class="grid3">
+          <div>
+            <label class="mut">Tema 2D</label>
+            <select id="theme_id">
+              <option value="diagram_3d">Diagram 3D Cutaway (Laut)</option>
+              <option value="fakta_gelap">Fakta Gelap (Cyan)</option>
+              <option value="arsip_kertas">Arsip / Sejarah (Emas)</option>
+              <option value="tech_grid">Sains / Tech Grid</option>
+              <option value="calm_editorial">Tenang / Editorial</option>
+            </select>
+          </div>
+          <div>
+            <label class="mut">Motion 2D Default</label>
+            <select id="motion_2d">
+              <option value="zoom_in">Zoom In Halus</option>
+              <option value="zoom_out">Zoom Out Halus</option>
+              <option value="pan_lr">Pan Kiri → Kanan</option>
+              <option value="pan_rl">Pan Kanan → Kiri</option>
+              <option value="float_y">Float Vertikal</option>
+            </select>
+          </div>
+          <div>
+            <label class="mut">Detik / Adegan</label>
+            <input id="sec_per_scene" type="number" min="2" max="30" />
+          </div>
+        </div>
+
+        <div class="grid3" style="margin-top:8px">
+          <div>
+            <label class="mut">Upload Gambar Adegan (SC-01..)</label>
+            <input id="scene_imgs" type="file" accept="image/*" multiple />
+          </div>
+          <div>
+            <label class="mut">Upload Klip 3D/Motion (SC-01..)</label>
+            <input id="scene_clips" type="file" accept="video/*" multiple />
+          </div>
+          <div>
+            <label class="mut">Sprite Karakter 2D (opsional)</label>
+            <input id="char_imgs" type="file" accept="image/*" multiple />
+          </div>
+        </div>
+        <div class="mut" id="charInfo" style="margin-top:4px">Untuk gaya cutaway 3D, karakter 2D dimatikan secara default.</div>
+
+        <div class="row" style="margin-top:8px">
+          <label class="mut" style="display:flex;gap:6px;align-items:center;margin:0">
+            <input id="char_enabled" type="checkbox" style="width:auto" /> Aktifkan Karakter 2D
+          </label>
+          <label class="mut" style="display:flex;gap:6px;align-items:center;margin:0">
+            <input id="char_audio_react" type="checkbox" checked style="width:auto" /> Audio-Reactive
+          </label>
+        </div>
+
+        <div class="scene-list" id="sceneList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. AUTOMATION & PUBLISH -->
+  <div class="card panel" data-panel="5">
+    <h2 style="margin:0 0 8px;font-size:16px">5. Automation &amp; Publish</h2>
+
+    <div class="grid2" style="margin-bottom:8px">
+      <div>
+        <label class="mut">URL YouTube Studio (Target Channel)</label>
+        <input id="yt_studio_url" placeholder="https://studio.youtube.com/" />
+      </div>
+      <div>
+        <label class="mut">URL Meta Business Suite (Fanpage)</label>
+        <input id="meta_suite_url" placeholder="https://business.facebook.com/latest/home?asset_id=61596127928283" />
+      </div>
+    </div>
+
+    <div class="row" style="margin-bottom:8px">
+      <button class="ok" id="btnConnectYT">Connect YouTube Studio</button>
+      <button class="ok" id="btnConnectMeta">Connect Meta Business</button>
+      <button id="btnCopyPublishPack">Salin Judul + Caption + Slot</button>
+    </div>
+
+    <div class="row" style="margin-bottom:10px">
+      <span class="pill" id="ytConnBadge">YT Studio: Belum dicek</span>
+      <span class="pill" id="metaConnBadge">Meta Business: Belum dicek</span>
+    </div>
+
+    <label class="mut">Webhook Publish (n8n / Make / Worker)</label>
+    <input id="publish_webhook" placeholder="https://hook.example.com/karyawan-konten" style="margin-bottom:8px" />
+    <label class="mut">Caption Cross-Post</label>
+    <textarea id="caption" style="min-height:76px"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="primary" id="btnSendWebhook">Kirim Payload ke Webhook</button>
+      <button id="btnDownloadJson">Unduh payload.json</button>
+    </div>
+    <div class="status" id="pubStatus"></div>
+  </div>
+
+  <!-- PAYLOAD JSON -->
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <strong>Payload JSON</strong>
+      <div class="row">
+        <button id="btnCopyJson">Salin</button>
+        <button class="warn" id="btnResetSeed">Reset Seed</button>
+      </div>
+    </div>
+    <textarea id="jsonBox" class="mono" style="min-height:190px"></textarea>
   </div>
 </div>
 
-<div class="row" style="margin-bottom:8px">
-  <button class="ok" id="btnConnectYT">Connect YouTube Studio</button>
-  <button class="ok" id="btnConnectMeta">Connect Meta Business</button>
-  <button id="btnCopyPublishPack">Salin Judul + Caption + Slot</button>
-</div>
-<div class="row" style="margin-bottom:8px">
-  <span class="pill" id="ytConnBadge">YT Studio: Belum dicek</span>
-  <span class="pill" id="metaConnBadge">Meta Business: Belum dicek</span>
-</div>
+<script>
+const STORAGE_KEY = 'karyawan_konten_v181';
+const THEMES = {
+  diagram_3d: { bgTop:'#0ea5e9', bgBottom:'#082f49', accent:'#e0f2fe', card:'rgba(8,47,73,0.78)', badge:'#0284c7', bar:'#38bdf8', grid:false },
+  fakta_gelap: { bgTop:'#0d1117', bgBottom:'#1f6feb', accent:'#
