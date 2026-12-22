@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Karyawan Konten v1.8.1</title>
+  <title>Karyawan Konten v1.8.2</title>
   <style>
     :root{
       --bg:#0b0f17;--card:#121826;--line:#243047;--txt:#e6edf3;--mut:#94a3b8;
@@ -38,6 +38,7 @@
     button.warn{background:#451a03;border-color:var(--warn);color:#fde68a}
     .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#16324f;color:#93c5fd}
     .pill.ok{background:#14532d;color:#bbf7d0}
+    .pill.warn{background:#451a03;color:#fde68a}
     .scene-list{display:grid;gap:8px;margin-top:10px}
     .scene-item{border:1px solid var(--line);border-radius:10px;padding:10px;background:#0e1420}
     .stage{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:12px;align-items:start}
@@ -52,14 +53,17 @@
   <div class="card">
     <div class="row" style="justify-content:space-between">
       <div>
-        <h1>Karyawan Konten v1.8.1</h1>
+        <h1>Karyawan Konten v1.8.2</h1>
         <div class="mut">Cross-Post Hub · @FaktaTersembunyi77 &amp; FB 61596127928283 · Slot 05:00 WIB · 9:16</div>
       </div>
-      <span class="pill" id="badgeStatus">Siap</span>
+      <div class="row">
+        <span class="pill warn" id="syncBadge">Cek Sinkron</span>
+        <span class="pill" id="badgeStatus">Siap</span>
+      </div>
     </div>
     <div class="tabs" id="tabs">
       <button class="tab active" data-tab="1">1. Ide</button>
-      <button class="tab" data-tab="2">2. Naskah</button>
+      <button class="tab" data-tab="2">2. Naskah &amp; Hook</button>
       <button class="tab" data-tab="3">3. Narasi &amp; Audio</button>
       <button class="tab" data-tab="4">4. Adegan &amp; Motion 2D</button>
       <button class="tab" data-tab="5">5. Automation &amp; Publish</button>
@@ -79,18 +83,23 @@
       <div><label class="mut">YouTube Shorts</label><input id="yt_handle" /></div>
       <div><label class="mut">Facebook Fanpage ID</label><input id="fb_page_id" /></div>
     </div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="btnSyncTopicFromTitle">Sinkronkan Judul ke Hook &amp; Adegan</button>
+      <span class="mut">Menjaga judul, hook SC-01, dan adegan tetap satu topik.</span>
+    </div>
   </div>
 
-  <!-- 2. NASKAH -->
+  <!-- 2. NASKAH & HOOK -->
   <div class="card panel" data-panel="2">
-    <h2 style="margin:0 0 8px;font-size:16px">2. Naskah</h2>
-    <label class="mut">Hook (3 detik pertama)</label>
+    <h2 style="margin:0 0 8px;font-size:16px">2. Naskah &amp; Hook</h2>
+    <label class="mut">Hook (3 detik pertama — otomatis terhubung ke SC-01)</label>
     <input id="hook" style="margin-bottom:8px" />
     <label class="mut">Draft Narasi / Script</label>
     <textarea id="narration"></textarea>
     <div class="row" style="margin-top:8px">
       <button class="primary" id="btnBuildScenes">Pecah Narasi ke Adegan JSON</button>
-      <span class="mut">Otomatis membuat label teknis &amp; memetakan subjek visual.</span>
+      <button id="btnApplyHookToSc1">Tempel Hook ke SC-01</button>
+      <span class="mut">Otomatis memetakan label teknis, subjek visual, dan pose.</span>
     </div>
   </div>
 
@@ -210,7 +219,7 @@
 
   <!-- 5. AUTOMATION & PUBLISH -->
   <div class="card panel" data-panel="5">
-    <h2 style="margin:0 0 8px;font-size:16px">5. Automation &amp; Publish</h2>
+    <h2 style="margin:0 0 8px;font-size:16px">5. Automation, Bundle &amp; Publish</h2>
 
     <div class="grid2" style="margin-bottom:8px">
       <div>
@@ -226,7 +235,7 @@
     <div class="row" style="margin-bottom:8px">
       <button class="ok" id="btnConnectYT">Connect YouTube Studio</button>
       <button class="ok" id="btnConnectMeta">Connect Meta Business</button>
-      <button id="btnCopyPublishPack">Salin Judul + Caption + Slot</button>
+      <button id="btnCopyPublishPack">Salin Judul + Hook + Caption + Slot</button>
     </div>
 
     <div class="row" style="margin-bottom:10px">
@@ -241,6 +250,8 @@
     <div class="row" style="margin-top:8px">
       <button class="primary" id="btnSendWebhook">Kirim Payload ke Webhook</button>
       <button id="btnDownloadJson">Unduh payload.json</button>
+      <button id="btnCopyRenderSh">Salin render.sh</button>
+      <button id="btnDownloadRenderSh">Unduh render.sh</button>
     </div>
     <div class="status" id="pubStatus"></div>
   </div>
@@ -259,7 +270,7 @@
 </div>
 
 <script>
-const STORAGE_KEY = 'karyawan_konten_v181';
+const STORAGE_KEY = 'karyawan_konten_v182';
 const THEMES = {
   diagram_3d: { bgTop:'#0ea5e9', bgBottom:'#082f49', accent:'#e0f2fe', card:'rgba(8,47,73,0.78)', badge:'#0284c7', bar:'#38bdf8', grid:false },
   fakta_gelap: { bgTop:'#0d1117', bgBottom:'#1f6feb', accent:'#93c5fd', card:'rgba(13,17,23,0.72)', badge:'#1d4ed8', bar:'#38bdf8', grid:false },
@@ -271,7 +282,7 @@ const THEMES = {
 function defaultState(){
   return {
     project:'Karyawan Konten',
-    version:'1.8.1',
+    version:'1.8.2',
     title:'Cara Membangun Fondasi Jembatan di Laut',
     slot_wib:'05:00',
     ratio:'9:16',
@@ -292,11 +303,11 @@ function defaultState(){
     voice_id:'',
     tts_endpoint:'',
     audio_duration_sec:0,
-    audio_filename:'',
+    audio_filename:'voice.mp3',
     publish_webhook:'',
     caption:'Visual cutaway 60 detik (05:00 WIB) untuk @FaktaTersembunyi77 & FB 61596127928283. #engineering #jembatan #shorts',
     scenes:[
-      { id:'SC-01', sec:7, callout_label:'Tiang fondasi', narration:'Bagaimana fondasi jembatan dibangun di tengah laut?', visual:{ kind:'cross_section', subject:'jembatan_laut', prompt:'clean stylized 3d cutaway 9:16 bridge piers in ocean, bright sky, safe zone' }, motion_2d:{ preset:'zoom_in', intensity:0.08 }, character:{ enabled:false, pose:'point', anchor:'bottom_right' } },
+      { id:'SC-01', sec:7, callout_label:'Tiang fondasi', narration:'Bagaimana fondasi jembatan dibangun di tengah laut yang dalam?', visual:{ kind:'cross_section', subject:'jembatan_laut', prompt:'clean stylized 3d cutaway 9:16 bridge piers in ocean, bright sky, safe zone' }, motion_2d:{ preset:'zoom_in', intensity:0.08 }, character:{ enabled:false, pose:'point', anchor:'bottom_right' } },
       { id:'SC-02', sec:8, callout_label:'Pemetaan sonar', narration:'Sonar memindai kedalaman dan kontur dasar laut.', visual:{ kind:'diagram_sonar', subject:'dasar_laut_sonar', prompt:'3d cutaway 9:16 sonar waves scanning seabed under bridge' }, motion_2d:{ preset:'pan_lr', intensity:0.08 }, character:{ enabled:false, pose:'talk', anchor:'bottom_right' } },
       { id:'SC-03', sec:7, callout_label:'Palu pancang', narration:'Kapal tongkang dan crane menurunkan palu pancang.', visual:{ kind:'cross_section', subject:'kapal_crane', prompt:'3d stylized 9:16 barge crane driving foundation pile in water' }, motion_2d:{ preset:'float_y', intensity:0.06 }, character:{ enabled:false, pose:'talk', anchor:'bottom_right' } },
       { id:'SC-04', sec:8, callout_label:'Cofferdam', narration:'Cofferdam dipasang mengelilingi area kerja.', visual:{ kind:'cross_section', subject:'cofferdam', prompt:'3d cutaway 9:16 steel cofferdam enclosure in ocean' }, motion_2d:{ preset:'zoom_in', intensity:0.08 }, character:{ enabled:false, pose:'talk', anchor:'bottom_right' } },
@@ -328,7 +339,7 @@ function saveState(){
 
 function inferScene(text, idx, total){
   const t = text.toLowerCase();
-  let subject = 'jembatan_laut', kind = 'cross_section', label = `Langkah ${idx+1}`;
+  let subject = 'diagram_utama', kind = 'cross_section', label = `Langkah ${idx+1}`;
   if(t.includes('sonar')){ subject='dasar_laut_sonar'; kind='diagram_sonar'; label='Pemetaan sonar'; }
   else if(t.includes('cofferdam')){ subject='cofferdam'; label='Cofferdam'; }
   else if(t.includes('turap')){ subject='turap_baja'; label='Turap baja'; }
@@ -336,26 +347,91 @@ function inferScene(text, idx, total){
   else if(t.includes('pompa')){ subject='pompa_kering'; label='Pemompaan'; }
   else if(t.includes('beton')){ subject='beton_seal'; label='Beton penutup'; }
   else if(t.includes('pancang') || t.includes('crane')){ subject='kapal_crane'; label='Palu pancang'; }
+  else if(t.includes('listrik') || t.includes('turbin')){ subject='pembangkit_listrik'; label='Sistem turbin'; }
 
   const motions = ['zoom_in','pan_lr','float_y','pan_rl','zoom_out'];
   return {
     id: `SC-${String(idx+1).padStart(2,'0')}`,
     sec: Number(state.sec_per_scene) || 7,
-    callout_label: label,
+    callout_label: idx === 0 && state.hook ? 'Hook' : label,
     narration: text,
     visual: { kind, subject, prompt: `clean stylized 3d cutaway 9:16 ${subject}, safe zone` },
     motion_2d: { preset: motions[idx % motions.length], intensity: 0.08 },
-    character: { enabled: false, pose: idx===0?'point':(idx===total-1?'shock':'talk'), anchor:'bottom_right' }
+    character: { enabled: !!state.char_enabled, pose: idx===0?'point':(idx===total-1?'shock':'talk'), anchor:'bottom_right' }
   };
+}
+
+function checkSyncStatus(){
+  const badge = document.getElementById('syncBadge');
+  if(!badge) return;
+  const titleWords = (state.title || '').toLowerCase().split(/\W+/).filter(w => w.length >= 5);
+  const blob = JSON.stringify(state.scenes || []).toLowerCase();
+  const matched = titleWords.length === 0 || titleWords.some(w => blob.includes(w));
+  if(matched){
+    badge.textContent = 'Topik Sinkron';
+    badge.className = 'pill ok';
+  } else {
+    badge.textContent = 'Topik Beda (Klik Sinkron)';
+    badge.className = 'pill warn';
+  }
 }
 
 function publishPacketText(){
   return [
     `Judul: ${state.title}`,
+    `Hook: ${state.hook}`,
     `Slot WIB: ${state.slot_wib}`,
+    `Tema: ${state.theme_id}`,
     `Target: ${state.yt_handle} & FB ${state.fb_page_id}`,
     `Caption: ${state.caption}`
   ].join('\n');
+}
+
+function buildRenderSh(){
+  const secs = state.scenes.map(s => Number(s.sec) || Number(state.sec_per_scene) || 7).join(' ');
+  const labels = state.scenes.map(s => `"${String(s.callout_label || s.id).replace(/"/g,'')}"`).join(' ');
+  const theme = THEMES[state.theme_id] || THEMES.diagram_3d;
+  const bgHex = theme.bgBottom.replace('#','0x');
+  const badgeHex = theme.badge.replace('#','0x');
+  const voiceName = state.audio_filename || 'voice.mp3';
+
+  return `#!/usr/bin/env bash
+set -euo pipefail
+DIR="$HOME/kk-render"
+ASSETS="$DIR/assets"
+WORK="$DIR/work"
+mkdir -p "$WORK"
+
+VOICE="$ASSETS/${voiceName}"
+LIST="$WORK/concat.txt"
+: > "$LIST"
+
+SECS=(${secs})
+LABELS=(${labels})
+
+for i in "\${!SECS[@]}"; do
+  IDX=$(printf "%02d" $((i+1)))
+  SEC="\${SECS[$i]}"
+  LBL="\${LABELS[$i]}"
+  IMG="$ASSETS/sc\${IDX}.png"
+  SEG="$WORK/seg_\${IDX}.mp4"
+
+  [ -f "$IMG" ] || ffmpeg -y -f lavfi -i "color=c=${bgHex}:s=1080x1920:d=\${SEC}" -frames:v 1 "$IMG" >/dev/null 2>&1
+
+  ffmpeg -y -loop 1 -i "$IMG" -t "$SEC" \\
+    -vf "scale=1280:2276,zoompan=z='min(zoom+0.001,1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=$((SEC*30)):s=1080x1920:fps=30,drawbox=x=180:y=240:w=720:h=74:color=${badgeHex}@0.92:t=fill,drawtext=text='\${LBL}':fontcolor=white:fontsize=36:x=(w-text_w)/2:y=259,format=yuv420p" \\
+    -c:v libx264 -preset veryfast -crf 23 -an "$SEG" >/dev/null 2>&1
+  echo "file '$SEG'" >> "$LIST"
+done
+
+ffmpeg -y -f concat -safe 0 -i "$LIST" -c copy "$WORK/video_only.mp4" >/dev/null 2>&1
+if [ -f "$VOICE" ]; then
+  ffmpeg -y -i "$WORK/video_only.mp4" -i "$VOICE" -c:v copy -c:a aac -b:a 128k -shortest "$DIR/out_9x16.mp4" >/dev/null 2>&1
+else
+  cp "$WORK/video_only.mp4" "$DIR/out_9x16.mp4"
+fi
+echo "Selesai: $DIR/out_9x16.mp4"
+`;
 }
 
 function updateConnectBadges(){
@@ -379,6 +455,7 @@ function syncUI(){
   document.getElementById('char_audio_react').checked = !!state.char_audio_react;
   document.getElementById('jsonBox').value = JSON.stringify(state, null, 2);
   updateConnectBadges();
+  checkSyncStatus();
   renderSceneList();
   drawScene(0, 0.25);
 }
@@ -407,6 +484,15 @@ function renderSceneList(){
   });
 }
 
+function rebuildScenesFromNarration(switchTo4 = false){
+  const parts = state.narration.split(/[.!?\n]+/).map(s=>s.trim()).filter(Boolean);
+  const list = parts.length ? parts : [state.hook || state.title || 'Adegan 1'];
+  state.scenes = list.map((txt, i) => inferScene(txt, i, list.length));
+  if(state.hook && state.scenes[0]) state.scenes[0].narration = state.hook;
+  saveState(); syncUI();
+  if(switchTo4) document.querySelector('.tab[data-tab="4"]').click();
+}
+
 function bindInputs(){
   document.querySelectorAll('.tab').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -414,6 +500,7 @@ function bindInputs(){
       document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
       btn.classList.add('active');
       document.querySelector(`.panel[data-panel="${btn.dataset.tab}"]`).classList.add('active');
+      drawScene(0, 0.25);
     });
   });
 
@@ -424,11 +511,29 @@ function bindInputs(){
       state[id] = id === 'sec_per_scene' ? Math.max(2, Number(el.value)||7) : el.value;
       saveState();
       document.getElementById('jsonBox').value = JSON.stringify(state, null, 2);
+      checkSyncStatus();
       drawScene(0, 0.25);
     });
   });
 
-  document.getElementById('char_enabled').addEventListener('change', e => { state.char_enabled = e.target.checked; saveState(); drawScene(0,0.25); });
+  document.getElementById('btnSyncTopicFromTitle').addEventListener('click', () => {
+    if(!state.title.trim()) return;
+    state.hook = `${state.title.trim()} — bagaimana prosesnya bekerja?`;
+    rebuildScenesFromNarration(true);
+  });
+
+  document.getElementById('btnApplyHookToSc1').addEventListener('click', () => {
+    if(!state.scenes.length) return;
+    state.scenes[0].narration = state.hook || state.title;
+    state.scenes[0].callout_label = 'Hook';
+    saveState(); syncUI();
+  });
+
+  document.getElementById('char_enabled').addEventListener('change', e => {
+    state.char_enabled = e.target.checked;
+    state.scenes.forEach((s, i) => { if(s.character) s.character.enabled = state.char_enabled && i === 0; });
+    saveState(); drawScene(0,0.25);
+  });
   document.getElementById('char_audio_react').addEventListener('change', e => { state.char_audio_react = e.target.checked; saveState(); });
 
   document.getElementById('scene_count').addEventListener('change', e => {
@@ -448,16 +553,11 @@ function bindInputs(){
     if(f === 'narration') state.scenes[i].narration = e.target.value;
     saveState();
     document.getElementById('jsonBox').value = JSON.stringify(state, null, 2);
+    checkSyncStatus();
     drawScene(i, 0.45);
   });
 
-  document.getElementById('btnBuildScenes').addEventListener('click', () => {
-    const parts = state.narration.split(/[.!?\n]+/).map(s=>s.trim()).filter(Boolean);
-    const list = parts.length ? parts : [state.hook || 'Adegan 1'];
-    state.scenes = list.map((txt, i) => inferScene(txt, i, list.length));
-    saveState(); syncUI();
-    document.querySelector('.tab[data-tab="4"]').click();
-  });
+  document.getElementById('btnBuildScenes').addEventListener('click', () => rebuildScenesFromNarration(true));
 
   document.getElementById('voice_file').addEventListener('change', e => {
     const file = e.target.files?.[0];
@@ -543,7 +643,7 @@ function bindInputs(){
     try{ await navigator.clipboard?.writeText(publishPacketText()); }catch{}
     state.yt_connected = true;
     saveState(); updateConnectBadges();
-    document.getElementById('pubStatus').textContent = 'Paket publikasi disalin. Membuka YouTube Studio...';
+    document.getElementById('pubStatus').textContent = 'Paket publikasi + hook disalin. Membuka YouTube Studio...';
     window.open(url, '_blank', 'noopener,noreferrer');
   });
 
@@ -552,13 +652,24 @@ function bindInputs(){
     try{ await navigator.clipboard?.writeText(publishPacketText()); }catch{}
     state.meta_connected = true;
     saveState(); updateConnectBadges();
-    document.getElementById('pubStatus').textContent = 'Paket publikasi disalin. Membuka Meta Business...';
+    document.getElementById('pubStatus').textContent = 'Paket publikasi + hook disalin. Membuka Meta Business...';
     window.open(url, '_blank', 'noopener,noreferrer');
   });
 
   document.getElementById('btnCopyPublishPack').addEventListener('click', async () => {
     try{ await navigator.clipboard?.writeText(publishPacketText()); }catch{}
-    document.getElementById('pubStatus').textContent = 'Judul, caption, dan slot 05:00 WIB tersalin.';
+    document.getElementById('pubStatus').textContent = 'Judul, hook, caption, dan slot 05:00 WIB tersalin.';
+  });
+
+  document.getElementById('btnCopyRenderSh').addEventListener('click', async () => {
+    try{ await navigator.clipboard?.writeText(buildRenderSh()); }catch{}
+    document.getElementById('pubStatus').textContent = 'Skrip render.sh tersalin.';
+  });
+
+  document.getElementById('btnDownloadRenderSh').addEventListener('click', () => {
+    const blob = new Blob([buildRenderSh()], {type:'text/x-sh'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'render.sh'; a.click();
   });
 
   document.getElementById('jsonBox').addEventListener('change', e => {
@@ -684,16 +795,17 @@ function drawScene(idx, prog){
     }
   }
 
-  if(sc.callout_label){
+  const label = idx === 0 && state.hook ? (sc.callout_label || 'Hook') : sc.callout_label;
+  if(label){
     ctx.font = '800 38px system-ui,sans-serif';
-    const labelW = Math.min(cv.width - 140, ctx.measureText(sc.callout_label).width + 64);
+    const labelW = Math.min(cv.width - 140, ctx.measureText(label).width + 64);
     const lx = (cv.width - labelW)/2;
     ctx.fillStyle = theme.badge;
     ctx.fillRect(lx, 240, labelW, 74);
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
     ctx.strokeRect(lx, 240, labelW, 74);
     ctx.fillStyle = '#fff';
-    ctx.fillText(sc.callout_label, lx + 32, 290);
+    ctx.fillText(label, lx + 32, 290);
   }
 
   ctx.fillStyle = theme.card;
